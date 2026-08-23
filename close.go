@@ -7,10 +7,11 @@ func (r *Registry) ShutdownExport(path string) error {
 	if r.closed.Load() {
 		return ErrClosed
 	}
-	r.breakers = make(map[string]*Breaker)
 	if err := r.exportJSONLocked(path); err != nil {
 		return err
 	}
+	// 导出内存快照后再清空 breakers，确保收尾 JSON 记录关停前的活跃熔断器。
+	r.breakers = make(map[string]*Breaker)
 	r.closed.Store(true)
 	if r.auditor != nil {
 		_ = r.auditor.Flush()
